@@ -1,13 +1,15 @@
 import os
 import json
 from flask import Flask, request, jsonify
+from flask import render_template # Add this import at the top
+
 from flask_cors import CORS
 from dotenv import load_dotenv, find_dotenv
 from google import genai 
 
 # 1. Setup Environment and Client
 load_dotenv(find_dotenv())
-app = Flask(__name__)
+app = Flask(__name__,template_folder='../frontend')
 CORS(app)
 
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
@@ -34,6 +36,12 @@ def extract_entities(user_text):
     except Exception as e:
         print(f"AI Error: {e}")
         return {"age": None, "income": None, "occupation": None}
+    
+
+@app.route('/')
+def home():
+    # This serves your index.html file to the user
+    return render_template('test.html')
 
 @app.route('/api/chat', methods=['POST'])
 def chat():
