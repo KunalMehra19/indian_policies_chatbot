@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welfare Scheme Assistant</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: #121212; display: flex; justify-content: center; align-items: center; height: 100vh; color: white; }
+        
+        #chat-container { width: 450px; height: 600px; background: #1e1e1e; border-radius: 15px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid #333; }
+        #header { background: #007bff; padding: 20px; text-align: center; font-weight: bold; font-size: 1.2rem; }
+        
+        #chat-box { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; scrollbar-width: thin; scrollbar-color: #333 transparent; }
+        
+        .message { max-width: 80%; padding: 12px 16px; border-radius: 18px; line-height: 1.4; font-size: 0.95rem; animation: fadeIn 0.3s ease; }
+        .user { align-self: flex-end; background: #007bff; color: white; border-bottom-right-radius: 4px; }
+        .bot { align-self: flex-start; background: #333; color: #e0e0e0; border-bottom-left-radius: 4px; }
+        
+        #input-area { padding: 15px; background: #252525; display: flex; gap: 10px; border-top: 1px solid #333; }
+        #user-input { flex: 1; background: #333; border: none; padding: 12px; border-radius: 8px; color: white; outline: none; }
+        #send-btn { background: #007bff; border: none; padding: 0 20px; border-radius: 8px; color: white; cursor: pointer; font-weight: bold; transition: background 0.2s; }
+        #send-btn:hover { background: #0056b3; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .scheme-card { background: #444; margin-top: 10px; padding: 10px; border-radius: 8px; border-left: 4px solid #28a745; }
+    </style>
+</head>
+<body>
+
+<div id="chat-container">
+    <div id="header">Welfare Scheme Assistant</div>
+    <div id="chat-box">
+        <div class="message bot">Namaskara! I can help you find government schemes. Try saying: "I am a farmer with low income."</div>
+    </div>
+    <div id="input-area">
+        <input type="text" id="user-input" placeholder="Type your query here..." autocomplete="off">
+        <button id="send-btn">Send</button>
+    </div>
+</div>
+
+<script>
+    const chatBox = document.getElementById('chat-box');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+
+    async function sendMessage() {
+        const text = userInput.value.trim();
+        if (!text) return;
+
+        // Add user message to UI
+        appendMessage(text, 'user');
+        userInput.value = '';
+
+        try {
+            const response = await fetch('http://127.0.0.1:5000/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: text })
+            });
+
+            const data = await response.json();
+            
+            if (data.eligible_schemes.length > 0) {
+                let botMsg = "Based on your info, you might qualify for:";
+                data.eligible_schemes.forEach(s => {
+                    botMsg += `<div class="scheme-card"><strong>${s.title}</strong><br><small>${s.benefit}</small></div>`;
+                });
+                appendMessage(botMsg, 'bot', true);
+            } else {
+                appendMessage("I couldn't find a direct match. Could you tell me more about your occupation or income?", 'bot');
+            }
+        } catch (error) {
+            appendMessage("Sorry, I'm having trouble connecting to the server. Make sure your Flask app is running.", 'bot');
+        }
+    }
+
+    function appendMessage(text, sender, isHTML = false) {
+        const div = document.createElement('div');
+        div.className = `message ${sender}`;
+        if (isHTML) div.innerHTML = text;
+        else div.textContent = text;
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+    userInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') sendMessage(); });
+</script>
+
+</body>
+</html>
